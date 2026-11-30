@@ -77,6 +77,7 @@ object CommandMapping {
                 put("action", if (command.sleepPc) SleepTimerState.ACTION_SLEEP else SleepTimerState.ACTION_PAUSE)
             }
             SystemCommand.Shutdown -> "shutdown" to EMPTY
+            SystemCommand.LibraryRescan -> "libraryRescan" to EMPTY
             is SystemCommand.AudioDevice -> "audioDevice" to args { put("id", command.id) }
             is SystemCommand.SystemVolume -> "systemVolume" to args {
                 command.value?.let { put("value", it.coerceIn(0, 100)) }

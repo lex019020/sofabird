@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -25,6 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -218,6 +222,16 @@ private fun Filters(ui: MediaUiState, actions: MediaActions) {
                                 },
                             ),
                         )
+                    },
+                )
+            }
+            if (ui.canRescan) {
+                AssistChip(
+                    onClick = actions::rescan,
+                    enabled = !ui.scanning,
+                    label = { LabelText(stringResource(R.string.media_rescan)) },
+                    leadingIcon = {
+                        Icon(Icons.Default.Refresh, contentDescription = null, Modifier.size(AssistChipDefaults.IconSize))
                     },
                 )
             }

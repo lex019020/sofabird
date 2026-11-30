@@ -411,6 +411,7 @@
     <string name="media_movies">Movies</string>
     <string name="media_missing_folders">The PC cannot reach %1$s now: a disconnected disk, or a network folder whose computer is off? Its movies and series are missing until it is back.</string>
     <string name="media_shows">Series</string>
+    <string name="media_rescan">Rescan</string>
     <string name="media_scanning">The PC is looking through the media folders…</string>
     <string name="media_empty">No movies or series yet. Choose the media folders on the PC: tray icon → Setup and permissions → Media folders.</string>
     <string name="media_tmdb">Posters and descriptions: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>

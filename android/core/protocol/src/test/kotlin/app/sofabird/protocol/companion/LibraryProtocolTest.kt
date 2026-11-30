@@ -1,10 +1,12 @@
 package app.sofabird.protocol.companion
 
+import app.sofabird.protocol.backend.SystemCommand
 import app.sofabird.protocol.model.Capabilities
 import app.sofabird.protocol.model.LibraryInfo
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +25,15 @@ class LibraryProtocolTest {
         val state = known("""{"t":"state","library":{"revision":12,"scanning":true}}""") as CompanionMessage.State
         assertEquals(LibraryInfo(12, scanning = true), state.toPlayerState().library)
         assertNull((known("""{"t":"state"}""") as CompanionMessage.State).toPlayerState().library)
+    }
+
+    @Test
+    fun `a rescan is a sys command behind its own capability`() {
+        assertTrue(Capabilities.fromWire(listOf("library", "libraryRescan")).libraryRescan)
+        assertFalse(Capabilities.fromWire(listOf("library")).libraryRescan)
+        val sys = obj(CommandMapping.toSys("7", SystemCommand.LibraryRescan))
+        assertEquals("sys", sys["t"]!!.jsonPrimitive.content)
+        assertEquals("libraryRescan", sys["name"]!!.jsonPrimitive.content)
     }
 
     @Test
