@@ -100,7 +100,8 @@ The companion also answers `unauthorized` when no valid `hello` came in time; th
 without `pairCode`) as an ordinary failure and retries, not as a pairing error.
 
 `caps` — strings: `currentTrack`, `chapterNames`, `audioDevices`, `pushEvents`, `launchVlc`,
-`windowControl`, `power`, `systemVolume`, `metadata`, `bluetooth`, `history`, `library`, `moonlight`, `youtube`.
+`windowControl`, `power`, `systemVolume`, `metadata`, `bluetooth`, `history`, `library`, `libraryRescan`, `moonlight`,
+`youtube`, `sleepTimer`, `input`.
 
 ## Player commands: `cmd`
 
@@ -386,6 +387,9 @@ Without a TMDB token or a match the item keeps the title parsed from its file na
   The episodes are a separate request so that `library` stays small enough for one Bluetooth line (≤ 1 MiB).
 - `state.library = {"revision": n, "scanning": bool}`: the revision changes when files appear or disappear and when
   metadata arrives (at most every 3 s while posters are being fetched); phones re-read the library when it changes.
+- `{"t":"sys","id":"7","name":"libraryRescan"}` (capability `libraryRescan`) → `ok`: every media folder is read again
+  now, network folders too (a computer that was off or a share that was unreachable is back); `state.library.scanning`
+  turns `true` at once and the revision changes if anything did.
 - Playing goes through the usual commands: `cmd open {"uri"}` (a movie's first file, an episode).
 
 ## Events: `event`

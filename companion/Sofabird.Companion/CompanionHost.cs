@@ -78,6 +78,7 @@ public sealed class CompanionHost : ISessionHost
             Core.Protocol.Caps.SystemVolume,
             Core.Protocol.Caps.Metadata,
             Core.Protocol.Caps.Library,
+            Core.Protocol.Caps.LibraryRescan,
             .. vlc.History is null ? Array.Empty<string>() : [Core.Protocol.Caps.History],
             .. moonlight.ExePath is null ? Array.Empty<string>() : [Core.Protocol.Caps.Moonlight],
         ];
@@ -428,6 +429,11 @@ public sealed class CompanionHost : ISessionHost
 
             case "sleepTimer":
                 SetSleepTimer(args);
+                return null;
+
+            case "libraryRescan":
+                _library.RescanAll();
+                _vlc.Poke();
                 return null;
 
             case "moonlightStop":

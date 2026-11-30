@@ -30,6 +30,7 @@ public sealed class LibraryService : IDisposable
     private long _revision;
     private volatile bool _scanning;
     private volatile bool _foldersChanged = true; // the first scan reads everything
+    private volatile bool _manual;
 
     public LibraryService(Settings settings, AppPaths paths, HistoryStore? history, BackgroundWork background, ILogger<LibraryService> log)
     {
@@ -59,6 +60,18 @@ public sealed class LibraryService : IDisposable
     public void Rescan()
     {
         _foldersChanged = true;
+        Wake();
+    }
+
+    /// <summary>
+    /// A phone's "Rescan": every media folder is read now, network ones too (a network folder is otherwise read only
+    /// at the start, when the folders change or when its last scan is old). Phones see <c>scanning</c> at once.
+    /// </summary>
+    public void RescanAll()
+    {
+        _manual = true;
+        _log.LogInformation("Library: a phone asked for a rescan");
+        SetScanning(true);
         Wake();
     }
 
@@ -97,9 +110,11 @@ public sealed class LibraryService : IDisposable
         while (true)
         {
             var reason = _foldersChanged ? LibraryScanReason.FoldersChanged
+                : _manual ? LibraryScanReason.Manual
                 : woken ? LibraryScanReason.PhoneAsked
                 : LibraryScanReason.Periodic;
             _foldersChanged = false;
+            _manual = false;
             await RefreshAsync(reason, ct).ConfigureAwait(false);
             woken = await _rescan.WaitAsync(RescanEvery, ct).ConfigureAwait(false);
         }

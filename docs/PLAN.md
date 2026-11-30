@@ -357,6 +357,9 @@ Criterion: with Wi-Fi off on the phone, the remote keeps working.
       folders (#60): saved as network paths (a mapped letter can be gone after a restart), a folder that cannot be
       reached is named on the phone and in the setup window instead of "no movies", and the 30-minute timer no
       longer reads them, so the computer they are on can sleep (they are read when the library is opened).
+- [x] **Rescan the library from the phone** (user request, 0.6): a "Rescan" chip next to the library's filters
+      (`sys libraryRescan`, capability `libraryRescan`) reads every media folder again now, network ones too — for a
+      share that was unreachable (its computer off, a firewall) and is back.
 - [x] Installer and auto-update for the companion (Velopack): `Setup.exe` per user with the .NET runtime, quiet
       updates from GitHub Releases applied when VLC is not playing, test builds follow test builds.
 - [x] **The app updates itself** (user request): it checks GitHub Releases when it comes to the front (at most every

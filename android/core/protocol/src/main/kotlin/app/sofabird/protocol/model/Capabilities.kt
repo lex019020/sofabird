@@ -19,6 +19,9 @@ enum class Capability(val wire: String) {
     /** Movies and series of the PC's media folders with TMDB metadata (companion). */
     LIBRARY("library"),
 
+    /** The phone can ask the PC to read every media folder again now (`sys libraryRescan`). */
+    LIBRARY_RESCAN("libraryRescan"),
+
     /** Moonlight is installed on the PC: list its computers and apps, start/stop streaming one to the TV. */
     MOONLIGHT("moonlight"),
 
@@ -51,6 +54,7 @@ data class Capabilities(val flags: Set<Capability> = emptySet()) {
     val bluetooth: Boolean get() = Capability.BLUETOOTH in flags
     val history: Boolean get() = Capability.HISTORY in flags
     val library: Boolean get() = Capability.LIBRARY in flags
+    val libraryRescan: Boolean get() = Capability.LIBRARY_RESCAN in flags
     val moonlight: Boolean get() = Capability.MOONLIGHT in flags
     val youtube: Boolean get() = Capability.YOUTUBE in flags
     val sleepTimer: Boolean get() = Capability.SLEEP_TIMER in flags
