@@ -9,7 +9,7 @@ with what to watch. In 0.5 the app works only with the companion: the direct VLC
 owner's decision, 2026-10-29). Stable v0.5.0 is released (2026-11-19): the sleep timer, YouTube subtitles and
 quality, the phone as the PC's touchpad and keyboard (and its latency fixed), the Moonlight computer and app, VLC
 installed by the setup window, the notification only with something on the TV, dropping the unencrypted connection,
-fake-VLC scenario tests of the companion (§ 10). `VERSION` is 0.6.0; in 0.6 so far: casting from the YouTube app.
+fake-VLC scenario tests of the companion (§ 10). `VERSION` is 0.6.0; in 0.6 so far: casting from the YouTube app, rescanning the library from the phone.
 
 ## 0. Essence
 
@@ -512,7 +512,8 @@ Wake-on-LAN, the encrypted connection and the home screen (§ 9). The stable 0.5
 timer, YouTube subtitles and quality, the phone as touchpad and keyboard, the Moonlight computer and app, fake-VLC
 scenario tests (M4), VLC installed from the setup window.
 
-In 0.6: casting from the YouTube app (done: a receiver of our own, § 6). Next, to choose from: subtitle download,
+In 0.6: casting from the YouTube app (done: a receiver of our own, § 6), rescanning the library from the phone (done).
+Next, to choose from: subtitle download,
 "Link with TV code". A gamepad for Moonlight is dropped (owner's decision, 2026-11-23).
 **Later**: Quick Settings tile, widget, Wear OS, subtitle
 download, VLC 4.x, iOS. The plain `ws` and the compatibility with versions before 0.5 are gone (0.5).
