@@ -59,8 +59,14 @@ class PhoneAudioPlayer(
 
     @Volatile private var connected = false
     private var delayBefore = 0.0
-    private var appliedDelay: Double? = null
-    private var appliedAt = 0L
+
+    /** The audio delay last sent to VLC (or adopted from the user's change); `null` before the first. */
+    private var sentDelay: Double? = null
+    private var sentAt = 0L
+
+    /** The user's own correction on top of −latency: a change of the audio delay on the remote meanwhile. */
+    private var userOffset = 0.0
+    private var offlineSince = 0L
 
     fun setEnabled(enabled: Boolean) = if (enabled) start() else stop()
 
@@ -68,7 +74,9 @@ class PhoneAudioPlayer(
         if (_on.value) return
         _on.value = true
         delayBefore = controller.state.value.delays.audio
-        appliedDelay = null
+        sentDelay = null
+        userOffset = 0.0
+        offlineSince = 0L
         _latencyMs.value = null
         wifiLock = acquireWifi()
         job = scope.launch { run() }
@@ -82,7 +90,11 @@ class PhoneAudioPlayer(
         closeStream()
         wifiLock?.let { runCatching { if (it.isHeld) it.release() } }
         wifiLock = null
-        controller.send(PlayerCommand.Delay(TrackKind.AUDIO, delayBefore))
+        // Put the delay back only if it is still ours (VLC resets it for another file).
+        val ours = sentDelay
+        if (ours != null && abs(controller.state.value.delays.audio - ours) < SAME_S) {
+            controller.send(PlayerCommand.Delay(TrackKind.AUDIO, delayBefore))
+        }
         _latencyMs.value = null
     }
 
@@ -90,37 +102,74 @@ class PhoneAudioPlayer(
         val samples = ArrayDeque<Int>()
         var ticks = 0
         while (scope.isActive && _on.value) {
-            if (!connected) {
-                val url = controller.phoneAudioUrl()
-                if (url != null) openStream(url)
+            if (!controller.connection.value.isOnline) {
+                if (!waitOffline()) return
+            } else if (!connected) {
+                offlineSince = 0L
+                controller.phoneAudioUrl()?.let(::openStream)
                 delay(RECONNECT_MS)
-                continue
+            } else {
+                offlineSince = 0L
+                delay(TICK_MS)
+                if (++ticks % REPORT_EVERY == 0) report()
+                measureLatencyMs()?.let { sample(samples, it) }
             }
-            delay(TICK_MS)
-            if (++ticks % REPORT_EVERY == 0) report()
-            val latency = measureLatencyMs() ?: continue
-            samples.addLast(latency)
-            if (samples.size > AVERAGE_OF) samples.removeFirst()
-            if (samples.size < AVERAGE_OF) continue
-            val avg = samples.average().roundToInt()
-            _latencyMs.value = avg
-            applyDelay(avg)
         }
     }
 
-    /** Sets VLC's audio delay to −latency, keeping the user's own correction made since the last time. */
+    /**
+     * No link to the PC: the PC has given the TV its sound back. After a while stop trying, so that the TV is not muted
+     * again by surprise when the phone comes back. `false` once given up.
+     */
+    private suspend fun waitOffline(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (offlineSince == 0L) {
+            offlineSince = now
+        } else if (now - offlineSince > GIVE_UP_MS) {
+            Log.i(TAG, "the PC is gone: phone headphones off")
+            stop()
+            return false
+        }
+        delay(RECONNECT_MS)
+        return true
+    }
+
+    private fun sample(samples: ArrayDeque<Int>, latency: Int) {
+        samples.addLast(latency)
+        if (samples.size > AVERAGE_OF) samples.removeFirst()
+        if (samples.size < AVERAGE_OF) return
+        val avg = samples.average().roundToInt()
+        _latencyMs.value = avg
+        applyDelay(avg)
+    }
+
+    /**
+     * Sets VLC's audio delay to −latency + the user's own correction. A change of the delay on the remote is adopted as
+     * that correction; a delay back at 0 means VLC reset it (another file) or the user did: −latency again.
+     */
     private fun applyDelay(latencyMs: Int) {
-        val target = -(latencyMs + PC_SIDE_MS) / 1000.0
+        val now = SystemClock.elapsedRealtime()
+        val sent = sentDelay
+        if (sent != null && now - sentAt < SETTLE_MS) return // the PC's state lags behind what was sent
         val current = controller.state.value.delays.audio
-        val userOffset = appliedDelay?.let { current - it } ?: 0.0
-        val last = appliedDelay
-        if (last != null && SystemClock.elapsedRealtime() - appliedAt < SETTLE_MS) return // the PC's state lags
-        if (last != null && abs((target + userOffset) - current) < REAPPLY_S) return
-        val next = ((target + userOffset) * 1000).roundToInt() / 1000.0
-        Log.i(TAG, "latency $latencyMs ms → VLC audio delay $next s (own offset $userOffset)")
-        appliedDelay = target
-        appliedAt = SystemClock.elapsedRealtime()
-        controller.send(PlayerCommand.Delay(TrackKind.AUDIO, next))
+        var force = sent == null
+        if (sent != null && abs(current - sent) > SAME_S) {
+            if (abs(current) < SAME_S) {
+                userOffset = 0.0
+                force = true
+            } else {
+                userOffset += current - sent
+                sentDelay = current
+                Log.i(TAG, "own correction: ${"%.3f".format(userOffset)} s")
+            }
+        }
+        val desired = ((-(latencyMs + PC_SIDE_MS) / 1000.0 + userOffset) * 1000).roundToInt() / 1000.0
+        val base = sentDelay
+        if (!force && base != null && abs(desired - base) < REAPPLY_S) return
+        Log.i(TAG, "latency $latencyMs ms → VLC audio delay $desired s (own correction $userOffset)")
+        sentDelay = desired
+        sentAt = now
+        controller.send(PlayerCommand.Delay(TrackKind.AUDIO, desired))
     }
 
     private fun report() {
@@ -239,8 +288,10 @@ class PhoneAudioPlayer(
         const val SAMPLE_RATE = 48_000
         const val BYTES_PER_FRAME = 4
         const val BUFFER_FRAMES = SAMPLE_RATE / 4 // 250 ms of room
-        const val MAX_QUEUE_FRAMES = SAMPLE_RATE / 10 // above 100 ms queued, incoming sound is dropped
-        const val START_FRAMES = SAMPLE_RATE / 25 // 40 ms
+        const val MAX_QUEUE_FRAMES = SAMPLE_RATE * 3 / 20 // above 150 ms queued, incoming sound is dropped
+        const val START_FRAMES = SAMPLE_RATE / 12 // ~80 ms: room for Wi-Fi's jitter
+        const val GIVE_UP_MS = 20_000L
+        const val SAME_S = 0.002
         const val REPORT_EVERY = 20
         const val TICK_MS = 500L
         const val AVERAGE_OF = 6
