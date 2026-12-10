@@ -25,7 +25,7 @@ is always 2 now.
 ## Encryption
 
 The companion has a self-signed certificate (ECDSA P-256, made at its first start, kept in the Windows user's
-certificate store) and listens with TLS on `tlsPort` (47557): `/ws`, `/info` and `/art`. It names the port and the
+certificate store) and listens with TLS on `tlsPort` (47557): `/ws`, `/info`, `/art` and `/audio`. It names the port and the
 certificate's SHA-256 (DER, upper-case hex) as `"tls": {"port": 47557, "sha256": "…"}` in `/info`, `beacon` and
 `welcome` (absent without a certificate — then no phone can connect, and the log says so).
 
@@ -101,7 +101,7 @@ without `pairCode`) as an ordinary failure and retries, not as a pairing error.
 
 `caps` — strings: `currentTrack`, `chapterNames`, `audioDevices`, `pushEvents`, `launchVlc`,
 `windowControl`, `power`, `systemVolume`, `metadata`, `bluetooth`, `history`, `library`, `libraryRescan`, `moonlight`,
-`youtube`, `sleepTimer`, `input`.
+`youtube`, `sleepTimer`, `input`, `phoneAudio`.
 
 ## Player commands: `cmd`
 
@@ -420,6 +420,28 @@ focus on the PC (a Moonlight stream passes it on to its computer):
   keys or modifiers do nothing.
 
 Windows of programs running as administrator do not take this input (Windows' UIPI).
+
+## Sound in the phone's headphones: `/audio` (capability `phoneAudio`)
+
+While a movie plays, its sound can go to the phone (and whatever it plays through: Bluetooth or wired headphones)
+instead of the TV:
+
+- The phone opens a WebSocket `wss://<host>:<tlsPort>/audio` with the token in `Authorization: Bearer <token>` (or
+  `?token=`), the same pinned certificate as `/ws`. No token — `401`; not a WebSocket — `400`; there is no plain-port
+  variant (Bluetooth has none either).
+- The companion sends **binary** frames of raw PCM: 48 kHz, 16-bit signed little-endian, stereo (4 bytes a frame,
+  192 000 bytes/s), roughly every 20 ms. It is the sound of VLC alone (Windows process loopback of VLC's process tree,
+  Windows 10 2004+), whatever device VLC plays on. While VLC is not running nothing is sent, and while it is paused or
+  stopped the frames may pause or carry silence. The phone sends nothing; it closes the socket to stop.
+- While at least one phone listens and VLC plays, the companion **mutes the output device VLC plays on** (the device's
+  own mute, after the capture point, so the stream keeps the full sound). It puts the mute back as it was when the
+  last phone leaves, when VLC is closed, and — written down in the data folder while it lasts — at its next start
+  after an unclean stop.
+- **Sync** is the phone's job: the sound reaches the ears later than VLC renders it (Wi-Fi, the phone's buffer,
+  Bluetooth), so the phone measures that latency from its own output timestamps and delays the picture with the
+  ordinary `delay` command (`{"kind":"audio","seconds": -latency}`). A change of the audio delay by the user meanwhile
+  is kept as an offset on top; a delay back at 0 (VLC resets it for another file) is set again. When the phone stops,
+  it puts back the delay it found if the delay is still the one it set.
 
 ## Keep-alive
 
