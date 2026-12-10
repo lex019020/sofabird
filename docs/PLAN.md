@@ -9,7 +9,7 @@ with what to watch. In 0.5 the app works only with the companion: the direct VLC
 owner's decision, 2026-10-29). Stable v0.5.0 is released (2026-11-19): the sleep timer, YouTube subtitles and
 quality, the phone as the PC's touchpad and keyboard (and its latency fixed), the Moonlight computer and app, VLC
 installed by the setup window, the notification only with something on the TV, dropping the unencrypted connection,
-fake-VLC scenario tests of the companion (§ 10). `VERSION` is 0.6.0; in 0.6 so far: casting from the YouTube app.
+fake-VLC scenario tests of the companion (§ 10). `VERSION` is 0.6.0; in 0.6 so far: casting from the YouTube app, rescanning the library from the phone.
 
 ## 0. Essence
 
@@ -357,6 +357,9 @@ Criterion: with Wi-Fi off on the phone, the remote keeps working.
       folders (#60): saved as network paths (a mapped letter can be gone after a restart), a folder that cannot be
       reached is named on the phone and in the setup window instead of "no movies", and the 30-minute timer no
       longer reads them, so the computer they are on can sleep (they are read when the library is opened).
+- [x] **Rescan the library from the phone** (user request, 0.6): a "Rescan" chip next to the library's filters
+      (`sys libraryRescan`, capability `libraryRescan`) reads every media folder again now, network ones too — for a
+      share that was unreachable (its computer off, a firewall) and is back.
 - [x] Installer and auto-update for the companion (Velopack): `Setup.exe` per user with the .NET runtime, quiet
       updates from GitHub Releases applied when VLC is not playing, test builds follow test builds.
 - [x] **The app updates itself** (user request): it checks GitHub Releases when it comes to the front (at most every
@@ -509,7 +512,8 @@ Wake-on-LAN, the encrypted connection and the home screen (§ 9). The stable 0.5
 timer, YouTube subtitles and quality, the phone as touchpad and keyboard, the Moonlight computer and app, fake-VLC
 scenario tests (M4), VLC installed from the setup window.
 
-In 0.6: casting from the YouTube app (done: a receiver of our own, § 6). Next, to choose from: subtitle download,
+In 0.6: casting from the YouTube app (done: a receiver of our own, § 6), rescanning the library from the phone (done).
+Next, to choose from: subtitle download,
 "Link with TV code". A gamepad for Moonlight is dropped (owner's decision, 2026-11-23).
 **Later**: Quick Settings tile, widget, Wear OS, subtitle
 download, VLC 4.x, iOS. The plain `ws` and the compatibility with versions before 0.5 are gone (0.5).

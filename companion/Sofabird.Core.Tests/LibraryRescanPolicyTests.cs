@@ -11,6 +11,7 @@ public class LibraryRescanPolicyTests
     [InlineData(LibraryScanReason.FoldersChanged)]
     [InlineData(LibraryScanReason.Periodic)]
     [InlineData(LibraryScanReason.PhoneAsked)]
+    [InlineData(LibraryScanReason.Manual)]
     public void Local_folders_and_never_scanned_ones_are_always_read(LibraryScanReason reason)
     {
         Assert.True(LibraryRescanPolicy.ShouldScan(network: false, reason, Now.AddMinutes(-1), Now));
@@ -25,6 +26,8 @@ public class LibraryRescanPolicyTests
         // A phone asks for the library: read again only when the last scan is old.
         Assert.False(LibraryRescanPolicy.ShouldScan(network: true, LibraryScanReason.PhoneAsked, Now.AddMinutes(-10), Now));
         Assert.True(LibraryRescanPolicy.ShouldScan(network: true, LibraryScanReason.PhoneAsked, Now.AddMinutes(-30), Now));
+        // The user asks for a rescan on the phone: read now, however recent the last scan.
+        Assert.True(LibraryRescanPolicy.ShouldScan(network: true, LibraryScanReason.Manual, Now.AddSeconds(-5), Now));
     }
 
     [Theory]

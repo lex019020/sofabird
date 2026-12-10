@@ -254,7 +254,12 @@ class ScreenScreenshotTest(private val locale: String, private val fontScale: Fl
 
     @Test
     fun postersFolderMissing() = snapshot("posters_missing") {
-        val missing = MediaUiState(available = true, loaded = true, missingFolders = listOf("\\\\192.168.0.43\\shared\\"))
+        val missing = MediaUiState(
+            available = true,
+            loaded = true,
+            missingFolders = listOf("\\\\192.168.0.43\\shared\\"),
+            canRescan = true,
+        )
         MediaContent(missing, object : MediaActions {}, onOpenShow = {}, onPlayed = {}) {
             LibraryViewSwitch(posters = true, onChange = {})
         }
@@ -389,6 +394,7 @@ class ScreenScreenshotTest(private val locale: String, private val fontScale: Fl
         private val posters = MediaUiState(
             available = true,
             loaded = true,
+            canRescan = true,
             movies = listOf(
                 LibraryMovie(
                     "lotr|2001", "The Lord of the Rings: The Fellowship of the Ring", 2001,

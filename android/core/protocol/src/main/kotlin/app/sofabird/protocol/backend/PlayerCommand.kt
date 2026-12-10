@@ -88,6 +88,9 @@ sealed class SystemCommand {
     data class SleepTimer(val minutes: Int? = null, val endOfItem: Boolean = false, val sleepPc: Boolean = false) : SystemCommand()
     data object Shutdown : SystemCommand()
 
+    /** Read every media folder of the library again now, network folders too (`libraryRescan` capability). */
+    data object LibraryRescan : SystemCommand()
+
     /** `""` = default device. */
     data class AudioDevice(val id: String) : SystemCommand()
     data class SystemVolume(

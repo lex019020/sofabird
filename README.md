@@ -52,7 +52,8 @@ gone and wakes a sleeping PC. The apps follow the system language: English and R
   the PC's certificate is pinned when the phone pairs).
 - A media library: pick the media folders once, and the phone shows movies and series as posters with
   descriptions, ratings, seasons and episodes (metadata from TMDB). Network shares work too: the companion does not
-  wake the computer they are on every half hour, and a folder that cannot be reached is named on the phone.
+  wake the computer they are on every half hour, and a folder that cannot be reached is named on the phone;
+  "Rescan" on the phone reads the folders again at once.
 - Plays movies in VLC: starts it with the right settings and puts its window fullscreen on the TV; choose the TV and the audio device
   (speakers / TV / headphones) from the phone.
 - Bluetooth fallback: the remote keeps working with Wi‑Fi off and switches back when it returns.

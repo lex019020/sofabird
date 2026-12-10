@@ -9,13 +9,15 @@ public enum LibraryScanReason
     Periodic,
     /// <summary>A phone asked for the library (someone is about to watch).</summary>
     PhoneAsked,
+    /// <summary>A phone's "Rescan" button: every folder is read now, network ones too.</summary>
+    Manual,
 }
 
 /// <summary>
 /// Which media folders a scan reads. A network folder lives on another computer that may be asleep, and reading it
 /// wakes that computer (Windows wakes on directed network traffic), so it is never read by the timer: only at the
-/// start, when the folders change, and when a phone asks for the library and the last scan is older than
-/// <see cref="NetworkStale"/>. Local folders are read every time.
+/// start, when the folders change, when a phone asks for the library and the last scan is older than
+/// <see cref="NetworkStale"/>, and when the user asks for a rescan on the phone. Local folders are read every time.
 /// </summary>
 public static class LibraryRescanPolicy
 {
@@ -24,7 +26,7 @@ public static class LibraryRescanPolicy
     public static bool ShouldScan(bool network, LibraryScanReason reason, DateTimeOffset? lastScan, DateTimeOffset now) =>
         lastScan is null || !network || reason switch
         {
-            LibraryScanReason.FoldersChanged => true,
+            LibraryScanReason.FoldersChanged or LibraryScanReason.Manual => true,
             LibraryScanReason.PhoneAsked => now - lastScan.Value >= NetworkStale,
             _ => false,
         };

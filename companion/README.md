@@ -366,8 +366,8 @@ shares) are the phone's library of movies and series (`Services/LibraryService.c
   mapped without "Reconnect at sign-in" is gone after a restart, the network path is not.
 - **Network folders and sleep:** reading a network folder wakes the computer it is on, so the 30-minute timer reads
   local folders only (`LibraryRescanPolicy`); a network folder is read at the start, when the folders change, and when
-  a phone asks for the library (`getLibrary`) and its last scan is older than 30 minutes. Until then its last list
-  stays.
+  a phone asks for the library (`getLibrary`) and its last scan is older than 30 minutes, and at once when the user
+  taps "Rescan" on the phone (`sys libraryRescan`, every folder). Until then its last list stays.
 - **Names** (`ReleaseNameParser`, the PTN / guessit approach): the title is what comes before the first anchor — the
   year, `SxxEyy` / `1x02`, a quality tag (`2160p`, `BDRemux`, `x265`, …). "1917.2019…" is "1917" from 2019; an
   episode without a season (`E05.mkv`) takes it from a season folder ("Season 2", "S02", "Сезон 2"), the series name
