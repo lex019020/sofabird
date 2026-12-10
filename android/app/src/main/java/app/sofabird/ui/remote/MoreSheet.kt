@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sofabird.R
+import app.sofabird.data.audio.PhoneAudioPlayer
 import app.sofabird.domain.model.MoonlightChoice
 import app.sofabird.protocol.backend.PlayerCommand
 import app.sofabird.protocol.backend.SystemCommand
@@ -70,6 +72,7 @@ import app.sofabird.ui.common.LabelText
 import app.sofabird.ui.common.formatRate
 import app.sofabird.ui.common.rememberTick
 import app.sofabird.ui.history.RecentVideosRow
+import org.koin.compose.koinInject
 
 private val RATE_PRESETS = listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
 private val ASPECT_PRESETS = listOf("default", "16:9", "4:3", "1:1", "16:10", "2.21:1", "2.35:1", "2.39:1", "5:4")
@@ -298,6 +301,7 @@ private fun AudioDeviceSection(ui: RemoteUiState, viewModel: RemoteViewModel) {
         if (ui.pcInfoLoading) CircularProgressIndicator(Modifier.width(16.dp), strokeWidth = 2.dp)
         IconButton(onClick = { viewModel.loadPcInfo() }, enabled = online) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
     }
+    if (ui.capabilities.phoneAudio) PhoneAudioRow(online)
     if (devices.isEmpty() && !ui.pcInfoLoading) {
         Text(stringResource(R.string.audio_devices_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -315,6 +319,22 @@ private fun AudioDeviceSection(ui: RemoteUiState, viewModel: RemoteViewModel) {
             selected = if (anyCurrent) device.current else currentId == device.id,
             enabled = online,
             onClick = { tick(); viewModel.selectAudioDevice(device.id) },
+        )
+    }
+}
+
+/** `phoneAudio`: VLC's sound in this phone's headphones, the TV muted; the picture waits for the sound. */
+@Composable
+private fun PhoneAudioRow(online: Boolean) {
+    val player: PhoneAudioPlayer = koinInject()
+    val on by player.on.collectAsState()
+    val latency by player.latencyMs.collectAsState()
+    SwitchRow(stringResource(R.string.phone_audio), checked = on, enabled = online || on) { player.setEnabled(!on) }
+    if (on) {
+        Text(
+            latency?.let { stringResource(R.string.phone_audio_latency, it) } ?: stringResource(R.string.phone_audio_connecting),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

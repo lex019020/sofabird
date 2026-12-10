@@ -1,5 +1,6 @@
 package app.sofabird.di
 
+import app.sofabird.data.audio.PhoneAudioPlayer
 import app.sofabird.data.companion.AndroidCompanionTransports
 import app.sofabird.data.companion.BluetoothSupport
 import app.sofabird.data.companion.CompanionTransports
@@ -73,6 +74,7 @@ val appModule = module {
     single { WatchPrompts(get(), get(named("appScope"))) }
     single { AppUpdates(androidContext(), get(), get(named("appScope"))) }
     single { PcWaker(get(), get(), get(named("appScope"))) }
+    single { PhoneAudioPlayer(androidContext(), get(), get(), get(named("appScope"))) }
     single { ServiceCoordinator(androidContext(), get(), get(), get(), get(named("appScope"))) }
 
     viewModel { ConnectionViewModel(get(), get(), get(), get(), get(), get()) }

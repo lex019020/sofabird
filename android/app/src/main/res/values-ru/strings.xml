@@ -175,6 +175,9 @@
     <!-- Companion: system functions -->
     <string name="section_system_volume">Громкость Windows</string>
     <string name="section_audio_device">Аудиоустройство</string>
+    <string name="phone_audio">Наушники телефона</string>
+    <string name="phone_audio_latency">Звук в телефоне, ТВ без звука; картинка ждёт %1$d мс</string>
+    <string name="phone_audio_connecting">Подключение к ПК…</string>
     <string name="audio_device_default">По умолчанию</string>
     <string name="audio_devices_none">Список устройств пуст. Нажмите «Обновить».</string>
     <string name="section_display">Экран</string>

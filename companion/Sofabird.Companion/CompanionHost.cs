@@ -79,6 +79,7 @@ public sealed class CompanionHost : ISessionHost
             Core.Protocol.Caps.Metadata,
             Core.Protocol.Caps.Library,
             Core.Protocol.Caps.LibraryRescan,
+            Core.Protocol.Caps.PhoneAudio,
             .. vlc.History is null ? Array.Empty<string>() : [Core.Protocol.Caps.History],
             .. moonlight.ExePath is null ? Array.Empty<string>() : [Core.Protocol.Caps.Moonlight],
         ];

@@ -484,6 +484,8 @@ public static class Caps
     public const string Library = "library";
     /// <summary>A phone can ask for every media folder to be read again now: <c>sys libraryRescan</c>.</summary>
     public const string LibraryRescan = "libraryRescan";
+    /// <summary>The phone can play VLC's sound in its own headphones (WebSocket <c>/audio</c>, the TV is muted).</summary>
+    public const string PhoneAudio = "phoneAudio";
     /// <summary>Moonlight is installed on the PC: <c>sys moonlightHosts/moonlightStart/moonlightStop</c>, <c>state.system.moonlight*</c>.</summary>
     public const string Moonlight = "moonlight";
     /// <summary>A browser for YouTube on the TV: <c>sys youtubeOpen</c>, <c>sys youtube</c>, <c>state.youtube</c>.</summary>
