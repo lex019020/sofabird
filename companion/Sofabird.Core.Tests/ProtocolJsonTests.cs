@@ -90,6 +90,14 @@ public class ProtocolJsonTests
     }
 
     [Fact]
+    public void Welcome_NamesThePhoneAudioCapability()
+    {
+        var json = ProtocolJson.Serialize(new WelcomeMessage { Id = "g", Name = "PC", Caps = [Caps.AudioDevices, Caps.PhoneAudio] });
+        using var doc = JsonDocument.Parse(json);
+        Assert.Equal("phoneAudio", doc.RootElement.GetProperty("caps")[1].GetString());
+    }
+
+    [Fact]
     public void VlcStatus_NoControl_InStateAndInfo()
     {
         var vlc = new VlcInfo { Running = false, Status = VlcStatusNames.NoControl, Version = "3.0.23" };

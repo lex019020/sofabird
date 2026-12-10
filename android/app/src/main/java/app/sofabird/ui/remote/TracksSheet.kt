@@ -20,16 +20,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sofabird.R
+import app.sofabird.data.audio.PhoneAudioPlayer
 import app.sofabird.protocol.model.TrackKind
 import app.sofabird.ui.common.LabelText
 import app.sofabird.ui.common.formatDelay
 import app.sofabird.ui.common.rememberTick
+import org.koin.compose.koinInject
 
 /** Radio list of tracks: language first, description/codec dimmed; "off" entry for subtitles. */
 @Composable
@@ -56,6 +60,14 @@ fun TracksSheet(kind: TrackKind, ui: RemoteUiState, viewModel: RemoteViewModel, 
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 )
+            }
+            if (kind == TrackKind.AUDIO && ui.capabilities.phoneAudio) {
+                item {
+                    Column {
+                        PhoneAudioRow(online = ui.connection.isOnline, tick = tick)
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    }
+                }
             }
             if (tracks.isEmpty()) {
                 item {
@@ -123,6 +135,27 @@ fun TracksSheet(kind: TrackKind, ui: RemoteUiState, viewModel: RemoteViewModel, 
                     enabled = delay != 0.0,
                 ) { LabelText(stringResource(R.string.delay_reset)) }
             } }
+        }
+    }
+}
+
+/** `phoneAudio`: VLC's sound in this phone's headphones, the TV muted; the picture waits for the sound. */
+@Composable
+private fun PhoneAudioRow(online: Boolean, tick: () -> Unit) {
+    val player: PhoneAudioPlayer = koinInject()
+    val on by player.on.collectAsState()
+    val latency by player.latencyMs.collectAsState()
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        SwitchRow(stringResource(R.string.phone_audio), checked = on, enabled = online || on) {
+            tick()
+            player.setEnabled(!on)
+        }
+        if (on) {
+            Text(
+                latency?.let { stringResource(R.string.phone_audio_latency, it) } ?: stringResource(R.string.phone_audio_connecting),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

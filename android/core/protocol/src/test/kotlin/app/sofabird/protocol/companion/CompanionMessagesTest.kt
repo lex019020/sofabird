@@ -269,6 +269,12 @@ class CompanionMessagesTest {
     }
 
     @Test
+    fun `phone audio capability`() {
+        assertTrue(Capabilities.fromWire(listOf("audioDevices", "phoneAudio")).phoneAudio)
+        assertFalse(Capabilities.fromWire(listOf("audioDevices")).phoneAudio)
+    }
+
+    @Test
     fun `youtube commands, capability and state`() {
         fun obj(m: CompanionMessage) = CompanionCodec.json.parseToJsonElement(CompanionCodec.encode(m)) as JsonObject
         fun JsonObject.args() = this["args"] as JsonObject

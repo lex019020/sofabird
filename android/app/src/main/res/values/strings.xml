@@ -163,6 +163,9 @@
 
     <string name="section_system_volume">Windows volume</string>
     <string name="section_audio_device">Audio device</string>
+    <string name="phone_audio">Phone headphones</string>
+    <string name="phone_audio_latency">The sound is in the phone, the TV is muted; the picture waits %1$d ms</string>
+    <string name="phone_audio_connecting">Connecting to the PC…</string>
     <string name="audio_device_default">Default</string>
     <string name="audio_devices_none">No devices listed. Press "Refresh".</string>
     <string name="section_display">Display</string>

@@ -14,6 +14,7 @@ public sealed class AppPaths
         SettingsFile = Path.Combine(dataDir, "settings.json");
         PairedDevicesFile = Path.Combine(dataDir, "paired.json");
         HistoryFile = Path.Combine(dataDir, "history.json");
+        PhoneAudioMuteFile = Path.Combine(dataDir, "phone-audio-mute.json");
     }
 
     public string DataDir { get; }
@@ -22,6 +23,8 @@ public sealed class AppPaths
     public string PairedDevicesFile { get; }
     /// <summary>Watch history and per-folder track choices.</summary>
     public string HistoryFile { get; }
+    /// <summary>The TV muted for "Phone headphones": present only while it lasts (put back at start after a crash).</summary>
+    public string PhoneAudioMuteFile { get; }
 
     public static AppPaths Resolve(string[] args)
     {

@@ -188,7 +188,11 @@ internal static class Program
             async () => { if (vlc.IsPlaying) await vlc.PauseAsync(CancellationToken.None); }, vlc.Poke, lf.CreateLogger<YouTubeCastPlayer>());
         var cast = new CastReceiver(settings, settingsStore, youtube, castPlayer, host.MachineName, settings.WsPort, lf);
         var tlsCertificate = TlsCertificate.LoadOrCreate(settings, settingsStore, lf.CreateLogger<WebServer>());
-        var web = new WebServer(settings, host, sessions, vlc, cast, tlsCertificate, lf.CreateLogger<WebServer>());
+        var phoneAudio = new Sofabird.Companion.Services.PhoneAudioService(
+            () => vlc.IsProcessRunning ? vlc.ProcessId : null, paths.PhoneAudioMuteFile,
+            lf.CreateLogger<Sofabird.Companion.Services.PhoneAudioService>());
+        phoneAudio.RestoreAfterCrash();
+        var web = new WebServer(settings, host, sessions, vlc, cast, phoneAudio, tlsCertificate, lf.CreateLogger<WebServer>());
         var beacon = new UdpBeaconResponder(IPAddress.Parse(settings.ListenAddress), settings.BeaconPort, host.BuildBeacon, lf.CreateLogger<UdpBeaconResponder>());
         var dnssd = new DnsSdAdvertiser(lf.CreateLogger<DnsSdAdvertiser>());
         var bluetooth = new BluetoothRfcommServer(settings, sessions, lf);

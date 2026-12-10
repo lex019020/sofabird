@@ -361,6 +361,16 @@ class PlayerController(
         token?.let { artAuth.set(server.host, port, "Bearer $it") }
     }
 
+    /**
+     * `wss://…/audio` of the active companion ("phone headphones": VLC's sound on this phone), over the same encrypted
+     * listener, pinned certificate and token as the artwork; `null` without a LAN address.
+     */
+    fun phoneAudioUrl(): String? {
+        val server = _activeServer.value ?: return null
+        if (server.host.isBlank()) return null
+        return "wss://${server.host}:${lanRoute(server.tlsPort, server.certPin).port}/audio"
+    }
+
     /** Reconnect now instead of waiting for the backoff (Bluetooth permission granted, radio on). */
     fun retryNow() {
         (_backend.value as? CompanionBackend)?.retryNow()

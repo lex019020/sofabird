@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
+using Sofabird.Companion.Services;
 using Sofabird.Companion.Vlc;
 using Sofabird.Companion.YouTube.Cast;
 using Sofabird.Core.Protocol;
@@ -27,13 +28,16 @@ public sealed class WebServer : IAsyncDisposable
     private readonly SessionManager _sessions;
     private readonly VlcManager _vlc;
     private readonly CastReceiver _cast;
+    private readonly PhoneAudioService _phoneAudio;
     private readonly Microsoft.Extensions.Logging.ILogger _log;
     private readonly System.Security.Cryptography.X509Certificates.X509Certificate2? _certificate;
     private WebApplication? _app;
 
     public WebServer(Settings settings, CompanionHost host, SessionManager sessions, VlcManager vlc, CastReceiver cast,
-        System.Security.Cryptography.X509Certificates.X509Certificate2? certificate, Microsoft.Extensions.Logging.ILogger<WebServer> log)
+        PhoneAudioService phoneAudio, System.Security.Cryptography.X509Certificates.X509Certificate2? certificate,
+        Microsoft.Extensions.Logging.ILogger<WebServer> log)
     {
+        _phoneAudio = phoneAudio;
         _cast = cast;
         _certificate = certificate;
         _settings = settings;
@@ -120,6 +124,30 @@ public sealed class WebServer : IAsyncDisposable
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, lifetime.ApplicationStopping);
             await _sessions.RunSessionAsync(new WebSocketLineTransport(ws, desc), linked.Token).ConfigureAwait(false);
             _log.LogInformation("WebSocket closed: {Desc}", desc);
+        });
+
+        app.Map("/audio", async (HttpContext ctx) =>
+        {
+            if (!ctx.Request.IsHttps)
+            {
+                await EncryptedOnly(ctx).ExecuteAsync(ctx).ConfigureAwait(false);
+                return;
+            }
+            if (!IsAuthorized(ctx))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return;
+            }
+            if (!ctx.WebSockets.IsWebSocketRequest)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+            using var ws = await ctx.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
+            var desc = $"{ctx.Connection.RemoteIpAddress}:{ctx.Connection.RemotePort}";
+            var lifetime = ctx.RequestServices.GetRequiredService<IHostApplicationLifetime>();
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted, lifetime.ApplicationStopping);
+            await _phoneAudio.RunAsync(ws, desc, linked.Token).ConfigureAwait(false);
         });
 
         MapDial(app);

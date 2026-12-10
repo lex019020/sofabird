@@ -34,6 +34,9 @@ gone and wakes a sleeping PC. The apps follow the system language: English and R
 - Play/pause, seek with ±10/30 s buttons (hold to repeat) and a scrub bar with chapter marks, volume, chapters,
   playback speed, aspect ratio, fullscreen; the phone's volume keys control the PC.
 - Audio and subtitle tracks with their languages, audio/subtitle delay.
+- The movie's sound in the phone's headphones (Bluetooth or wired): one switch under "Audio" — the TV goes silent,
+  the phone plays the sound, and the picture waits for it, so lips match the voice (the PC needs Windows 10 2004 or
+  later).
 - Browse the PC's drives and network shares, favourite folders, play or enqueue; playlist with swipe to remove.
 - "Continue watching" and a watch history: resume where you stopped, mark as watched, the next episode of a series;
   YouTube videos played on the TV are there too.

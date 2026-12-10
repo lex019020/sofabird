@@ -30,14 +30,14 @@ companion/
 │   └── Setup/                 FirewallPlanner (which firewall rules allow/block, what to remove/add), SetupPolicy
 │                              (when the setup window and the startup notice appear)
 ├── Sofabird.Companion/       WinExe net10.0-windows10.0.19041.0: tray, Kestrel, VlcManager, Win32
-│   ├── Net/                   WebServer (/ws, /info, /art), WebSocketLineTransport, UdpBeaconResponder, DnsSdAdvertiser,
+│   ├── Net/                   WebServer (/ws, /info, /art, /audio), WebSocketLineTransport, UdpBeaconResponder, DnsSdAdvertiser,
 │   │                          BluetoothRfcommServer + RfcommLineTransport (RFCOMM service, M3)
 │   ├── YouTube/Cast/          CastReceiver, SsdpResponder (UDP 1900), LoungeConnection (HTTP to the lounge service),
 │   │                          YouTubeCastPlayer (a cast plays on YouTubeService)
 │   ├── Vlc/                   VlcLocator, VlcManager (process, polling, RC, commands), VlcProcesses (vlc.exe processes and
 │   │                          VlcBackend: what VlcManager talks to, a fake VLC in tests), EmbeddedLuaPages
 │   ├── Services/              DisplayService (monitors via the CCD API, the VLC window), VlcWindowHost, PowerService,
-│   │                          AudioService, AutostartService
+│   │                          AudioService, AutostartService, PhoneAudioService (VLC's sound to the phone)
 │   ├── Setup/                 SetupForm (setup and permissions window), SetupBackend, ComFirewallRuleSource (COM
 │   │                          HNetCfg.FwPolicy2), FirewallElevation (elevated --apply-firewall helper), NetworkCategories
 │   └── Tray/                  TrayContext (menu), PairingForm (code on the TV screen), TrayIconFactory
@@ -543,6 +543,7 @@ under its earlier name, VLC Remote Companion, is no longer taken over (0.5, no u
 | `paired.json` | paired devices: token SHA-256, name, id, date |
 | `history.json` | watch history and per-folder track choices (see "Watch history"); a corrupt file is renamed to `history.json.corrupt-<time>` |
 | `youtube-history.json` | the YouTube videos played on the TV and where they stopped (see "Watch history") |
+| `phone-audio-mute.json` | present only while the TV is muted for the phone's headphones (which device, whether it was muted before): a start after a crash puts the mute back |
 | `logs\companion-YYYYMMDD.log` | Serilog, daily rotation, 14 files |
 
 The VLC HTTP interface password is never written to the log.
@@ -557,6 +558,23 @@ listens with it on `tlsPort` (47557: `wss` `/ws`, `/info`, `/art`, whose `artUrl
 (`tls`), which phones pin (see the protocol README, "Encryption"). Without a certificate (the store cannot be used)
 no phone can connect, and the log says so as an error. The firewall rules are per program, so the new port needs no new rule.
 `deploy-windows.ps1 -Uninstall -Purge` removes the certificate too; a new one means the phones pair again.
+
+## The movie's sound in the phone's headphones
+
+`PhoneAudioService` (capability `phoneAudio`, Windows 10 2004+): a phone opens the encrypted WebSocket `/audio` (the
+token as for `/ws`), and the service captures the sound of VLC's process tree alone with Windows process loopback
+(NAudio's `WasapiRecorderBuilder.WithProcessLoopback`; no driver, no virtual device, nothing else of the PC) and sends
+it as 48 kHz 16-bit stereo PCM frames. The capture follows VLC: it starts again when VLC is restarted.
+
+While a phone listens, the output device VLC plays on (the one with VLC's active audio session) is muted with the
+device's own mute (`AudioEndpointVolume`), which lies after the capture point, so the phone gets the full sound.
+Muting VLC's session in the mixer would not do: VLC follows its session's mute and goes silent itself, the capture
+too (measured). The mute is put back as it was when the last phone leaves, when VLC closes (the TV may be used for
+YouTube next) and — written down in `phone-audio-mute.json` while it lasts — at the next start after a crash. The
+log says "Phone audio: … muted / unmuted" and, every 10 s, the peak level of what is sent.
+
+Sync is the phone's: it measures the delay from the PC to the ears and sets VLC's audio delay to minus that (see the
+protocol README, "Sound in the phone's headphones").
 
 ## Sleep timer
 
