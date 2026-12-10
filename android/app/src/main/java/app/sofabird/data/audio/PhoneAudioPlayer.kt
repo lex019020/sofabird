@@ -88,6 +88,7 @@ class PhoneAudioPlayer(
 
     private suspend fun run() {
         val samples = ArrayDeque<Int>()
+        var ticks = 0
         while (scope.isActive && _on.value) {
             if (!connected) {
                 val url = controller.phoneAudioUrl()
@@ -96,6 +97,7 @@ class PhoneAudioPlayer(
                 continue
             }
             delay(TICK_MS)
+            if (++ticks % REPORT_EVERY == 0) report()
             val latency = measureLatencyMs() ?: continue
             samples.addLast(latency)
             if (samples.size > AVERAGE_OF) samples.removeFirst()
@@ -119,6 +121,16 @@ class PhoneAudioPlayer(
         appliedDelay = target
         appliedAt = SystemClock.elapsedRealtime()
         controller.send(PlayerCommand.Delay(TrackKind.AUDIO, next))
+    }
+
+    private fun report() {
+        val t = synchronized(lock) { track } ?: return
+        val head = t.playbackHeadPosition.toLong() and UINT_MASK
+        Log.i(
+            TAG,
+            "written $framesWritten, played $head, queued ${framesWritten - head}, underruns ${t.underrunCount}, " +
+                "state ${t.playState}, latency ${_latencyMs.value}",
+        )
     }
 
     /** From the write position to the frame heard now: the phone's queue + mixer + output (+ Bluetooth). */
@@ -188,7 +200,7 @@ class PhoneAudioPlayer(
             .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
             .build()
         val min = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
-        return AudioTrack.Builder()
+        val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -199,6 +211,13 @@ class PhoneAudioPlayer(
             .setBufferSizeInBytes(maxOf(min, BUFFER_FRAMES * BYTES_PER_FRAME))
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
+        // By default a streaming track starts only once its whole buffer is full, and the queue is kept shorter than
+        // that (MAX_QUEUE_FRAMES): it would never start. Start as soon as a little sound is there.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { track.startThresholdInFrames = START_FRAMES }
+                .onFailure { Log.w(TAG, "start threshold: ${it.message}") }
+        }
+        return track
     }
 
     private fun acquireWifi(): WifiManager.WifiLock? = runCatching {
@@ -221,6 +240,8 @@ class PhoneAudioPlayer(
         const val BYTES_PER_FRAME = 4
         const val BUFFER_FRAMES = SAMPLE_RATE / 4 // 250 ms of room
         const val MAX_QUEUE_FRAMES = SAMPLE_RATE / 10 // above 100 ms queued, incoming sound is dropped
+        const val START_FRAMES = SAMPLE_RATE / 25 // 40 ms
+        const val REPORT_EVERY = 20
         const val TICK_MS = 500L
         const val AVERAGE_OF = 6
         const val RECONNECT_MS = 1_000L
