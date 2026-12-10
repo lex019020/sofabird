@@ -56,6 +56,7 @@ class PhoneAudioPlayer(
     private var job: Job? = null
 
     @Volatile private var framesWritten = 0L
+    private var lastWritten = 0L
 
     @Volatile private var connected = false
     private var delayBefore = 0.0
@@ -112,9 +113,23 @@ class PhoneAudioPlayer(
                 offlineSince = 0L
                 delay(TICK_MS)
                 if (++ticks % REPORT_EVERY == 0) report()
-                measureLatencyMs()?.let { sample(samples, it) }
+                measure(samples)
             }
         }
+    }
+
+    /**
+     * Measure only while sound comes and a file plays: with nothing coming the queue drains to 0, and a stopped VLC shows
+     * the audio delay as 0 whatever was sent (it would be sent again and again). The samples are kept meanwhile, so the
+     * next file gets its delay at once.
+     */
+    private fun measure(samples: ArrayDeque<Int>) {
+        val written = framesWritten
+        val flowing = written != lastWritten
+        lastWritten = written
+        val state = controller.state.value
+        if (!flowing || !state.vlc.running || state.isStopped) return
+        measureLatencyMs()?.let { sample(samples, it) }
     }
 
     /**

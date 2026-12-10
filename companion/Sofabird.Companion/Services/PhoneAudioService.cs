@@ -1,4 +1,5 @@
 using System.Net.WebSockets;
+using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using NAudio.CoreAudioApi;
@@ -11,8 +12,8 @@ namespace Sofabird.Companion.Services;
 /// the phone as 48 kHz 16-bit stereo PCM over the encrypted WebSocket <c>/audio</c>. While a phone listens, the output
 /// device VLC plays on (the TV) is muted — the device's own mute, applied after the capture point, so the phone still gets
 /// the full sound (muting VLC's session in the mixer would not do: VLC follows it and goes silent itself). The phone
-/// delays the picture (VLC's audio delay) by the latency it measures. When the last phone leaves, the device's mute is
-/// put back as it was.
+/// delays the picture (VLC's audio delay) by the latency it measures. When the last phone leaves or VLC is closed, the
+/// device's mute is put back as it was; the mute is also written down, so that after a crash the next start puts it back.
 /// </summary>
 public sealed class PhoneAudioService
 {
@@ -22,6 +23,7 @@ public sealed class PhoneAudioService
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(500);
 
     private readonly Func<int?> _vlcPid;
+    private readonly string _muteFile;
     private readonly ILogger _log;
     private readonly object _gate = new();
     private int _listeners;
@@ -29,10 +31,32 @@ public sealed class PhoneAudioService
     private bool _mutedBefore;
 
     /// <param name="vlcPid">The running VLC's process id, or <c>null</c>.</param>
-    public PhoneAudioService(Func<int?> vlcPid, ILogger<PhoneAudioService> log)
+    /// <param name="muteFile">Where the mute of the TV is written down while it lasts.</param>
+    public PhoneAudioService(Func<int?> vlcPid, string muteFile, ILogger<PhoneAudioService> log)
     {
         _vlcPid = vlcPid;
+        _muteFile = muteFile;
         _log = log;
+    }
+
+    /// <summary>
+    /// At start: a mute of the TV still written down was left by a companion that did not stop properly — put it back.
+    /// </summary>
+    public void RestoreAfterCrash()
+    {
+        if (MuteRecord.Load(_muteFile) is not { } record) return;
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDevice(record.Device);
+            if (!record.WasMuted) device.AudioEndpointVolume.Mute = false;
+            _log.LogInformation("Phone audio: {Device} unmuted after an unclean stop", device.FriendlyName);
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Phone audio: the TV's mute could not be restored after an unclean stop");
+        }
+        MuteRecord.Delete(_muteFile);
     }
 
     /// <summary>Streams VLC's sound to <paramref name="ws"/> until the phone closes it or <paramref name="ct"/> fires.</summary>
@@ -69,6 +93,7 @@ public sealed class PhoneAudioService
                     }
                 }
                 if (pid is { } current) MuteTv(current);
+                else if (IsTvMuted) RestoreTv(); // VLC closed: the TV may be used for something else
                 if (DateTime.UtcNow - lastReport > TimeSpan.FromSeconds(10))
                 {
                     _log.LogInformation("Phone audio: {Desc}, VLC {Pid}, peak {Peak}", desc, pid, peak);
@@ -180,6 +205,7 @@ public sealed class PhoneAudioService
                     if (_listeners == 0 || device.ID == _mutedDevice) return;
                     RestoreTvLocked(enumerator);
                     _mutedBefore = device.AudioEndpointVolume.Mute;
+                    MuteRecord.Save(_muteFile, new MuteRecord(device.ID, _mutedBefore));
                     device.AudioEndpointVolume.Mute = true;
                     _mutedDevice = device.ID;
                 }
@@ -190,6 +216,11 @@ public sealed class PhoneAudioService
         {
             _log.LogWarning(ex, "Phone audio: the TV could not be muted");
         }
+    }
+
+    private bool IsTvMuted
+    {
+        get { lock (_gate) return _mutedDevice is not null; }
     }
 
     private void RestoreTv()
@@ -211,6 +242,7 @@ public sealed class PhoneAudioService
         _mutedDevice = null;
         using var device = enumerator.GetDevice(id);
         if (!_mutedBefore) device.AudioEndpointVolume.Mute = false;
+        MuteRecord.Delete(_muteFile);
         _log.LogInformation("Phone audio: {Device} unmuted", device.FriendlyName);
     }
 
@@ -238,5 +270,35 @@ public sealed class PhoneAudioService
             if (!ReferenceEquals(found, device)) device.Dispose();
         }
         return found;
+    }
+}
+
+/// <summary>The TV's mute while the phone plays the sound: which device, and whether it was muted before.</summary>
+internal sealed record MuteRecord(string Device, bool WasMuted)
+{
+    public static MuteRecord? Load(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var record = JsonSerializer.Deserialize<MuteRecord>(File.ReadAllText(path));
+            return string.IsNullOrEmpty(record?.Device) ? null : record;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static void Save(string path, MuteRecord record)
+    {
+        try { File.WriteAllText(path, JsonSerializer.Serialize(record)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    public static void Delete(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }
